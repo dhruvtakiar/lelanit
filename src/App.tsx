@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AboutUsSection } from './components/AboutUsSection'
+import { AdminEnquiriesPanel } from './components/AdminEnquiriesPanel'
 import { AuthExperience, type AuthView } from './components/AuthExperience'
 import { ContactUsSection } from './components/ContactUsSection'
 import { DarkSectionsParticlesCanvas } from './components/DarkSectionsParticlesCanvas'
+import { EnquiryModal } from './components/EnquiryModal'
 import { HeroSection } from './components/HeroSection'
 import { Navbar } from './components/Navbar'
 import { OurServicesSection } from './components/OurServicesSection'
+import { ServiceDetailPage } from './components/ServiceDetailPage'
 import { WorkWithUsSection } from './components/WorkWithUsSection'
+import { getServiceByPath, type ServiceSlug } from './data/servicesData'
 import { useViewportAndMotion } from './hooks/useViewportAndMotion'
 
 type ActiveSection = 'home' | 'services' | 'work' | 'about' | 'contact'
@@ -18,8 +22,16 @@ function getAuthFromHash(): AuthView | null {
   return null
 }
 
+function normalizePathname(path: string): string {
+  const trimmed = path.replace(/\/+$/, '')
+  return trimmed || '/'
+}
+
 export function App() {
   const { tier, prefersReducedMotion } = useViewportAndMotion()
+  const [pathname, setPathname] = useState<string>(() =>
+    typeof window !== 'undefined' ? normalizePathname(window.location.pathname) : '/'
+  )
   const [scrollState, setScrollState] = useState<{
     activeSection: ActiveSection
     darkSurface: boolean
@@ -30,8 +42,111 @@ export function App() {
     logoTransferProgress: 0,
   })
   const [authView, setAuthView] = useState<AuthView | null>(() => getAuthFromHash())
+  const [enquiryModal, setEnquiryModal] = useState<{
+    open: boolean
+    serviceSlug: ServiceSlug | null
+  }>({
+    open: false,
+    serviceSlug: null,
+  })
   const homepageShellRef = useRef<HTMLDivElement>(null)
   const lastTriggerRef = useRef<HTMLElement | null>(null)
+
+  const activeService = getServiceByPath(pathname)
+  const isAdminRoute = pathname === '/admin'
+  const isHomeRoute = !activeService && !isAdminRoute
+
+  // Keep document title synchronized with current route
+  useEffect(() => {
+    if (activeService) {
+      document.title = `${activeService.title} — LELANIT`
+    } else if (isAdminRoute) {
+      document.title = 'Project Enquiries Admin — LELANIT'
+    } else {
+      document.title = 'LELANIT — Ideas Into Impact'
+    }
+  }, [activeService, isAdminRoute])
+
+  const navigateWithTransition = useCallback(
+    (nextPath: string, targetHash?: string) => {
+      const normalized = normalizePathname(nextPath)
+      const fullUrl = targetHash ? `${normalized}${targetHash}` : normalized
+
+      const applyNav = () => {
+        if (window.location.pathname + window.location.hash !== fullUrl) {
+          window.history.pushState(null, '', fullUrl)
+        }
+        setPathname(normalized)
+      }
+
+      const scrollAfterNav = () => {
+        requestAnimationFrame(() => {
+          if (targetHash && targetHash !== '#top') {
+            const targetEl = document.getElementById(targetHash.slice(1))
+            if (targetEl) {
+              targetEl.scrollIntoView({
+                behavior: prefersReducedMotion ? 'auto' : 'smooth',
+              })
+              return
+            }
+          }
+          window.scrollTo({ top: 0, behavior: 'auto' })
+        })
+      }
+
+      const docWithTransition = document as Document & {
+        startViewTransition?: (cb: () => void) => { finished: Promise<void> }
+      }
+
+      if (!prefersReducedMotion && typeof docWithTransition.startViewTransition === 'function') {
+        const transition = docWithTransition.startViewTransition(() => {
+          applyNav()
+        })
+        void transition.finished.then(scrollAfterNav)
+      } else {
+        applyNav()
+        scrollAfterNav()
+      }
+    },
+    [prefersReducedMotion]
+  )
+
+  const handleSelectService = useCallback(
+    (slug: ServiceSlug) => {
+      navigateWithTransition(`/services/${slug}`)
+    },
+    [navigateWithTransition]
+  )
+
+  const handleNavigateHomeSection = useCallback(
+    (sectionHash: string) => {
+      navigateWithTransition('/', sectionHash)
+    },
+    [navigateWithTransition]
+  )
+
+  const handleOpenEnquiry = useCallback((serviceSlug?: ServiceSlug | null) => {
+    setEnquiryModal({
+      open: true,
+      serviceSlug: serviceSlug ?? null,
+    })
+  }, [])
+
+  const handleCloseEnquiry = useCallback(() => {
+    setEnquiryModal((prev) => ({ ...prev, open: false }))
+  }, [])
+
+  const handleReturnHomeFromEnquiry = useCallback(() => {
+    setEnquiryModal({ open: false, serviceSlug: null })
+    if (!isHomeRoute) {
+      navigateWithTransition('/', '#top')
+    } else {
+      window.scrollTo({
+        top: 0,
+        behavior: prefersReducedMotion ? 'auto' : 'smooth',
+      })
+    }
+  }, [isHomeRoute, navigateWithTransition, prefersReducedMotion])
 
   const handleOpenAuth = useCallback((nextView: AuthView) => {
     lastTriggerRef.current = document.activeElement as HTMLElement | null
@@ -60,11 +175,11 @@ export function App() {
     })
   }, [])
 
-  // Support browser back/forward navigation between homepage and #login / #signup
+  // Support browser back/forward navigation between homepage, /services/*, /admin, and #login / #signup
   useEffect(() => {
     const syncWithLocation = () => {
-      const hashAuth = getAuthFromHash()
-      setAuthView(hashAuth)
+      setPathname(normalizePathname(window.location.pathname))
+      setAuthView(getAuthFromHash())
     }
     window.addEventListener('popstate', syncWithLocation)
     window.addEventListener('hashchange', syncWithLocation)
@@ -75,6 +190,7 @@ export function App() {
   }, [])
 
   useEffect(() => {
+    if (!isHomeRoute) return
     let rafId = 0
 
     const updateFromScroll = () => {
@@ -151,19 +267,21 @@ export function App() {
 
     updateFromScroll()
     window.addEventListener('scroll', scheduleUpdate, { passive: true })
+    window.addEventListener('scrollend', scheduleUpdate, { passive: true })
     window.addEventListener('resize', scheduleUpdate, { passive: true })
     window.addEventListener('hashchange', updateFromScroll)
 
     return () => {
       if (rafId) cancelAnimationFrame(rafId)
       window.removeEventListener('scroll', scheduleUpdate)
+      window.removeEventListener('scrollend', scheduleUpdate)
       window.removeEventListener('resize', scheduleUpdate)
       window.removeEventListener('hashchange', updateFromScroll)
     }
-  }, [])
+  }, [isHomeRoute])
 
   return (
-    <div className="min-h-dvh bg-[#fafafc] text-neutral-950">
+    <div className={isHomeRoute ? 'min-h-dvh bg-[#fafafc] text-neutral-950' : 'min-h-dvh bg-[#07070a] text-white'}>
       <div
         ref={homepageShellRef}
         inert={authView !== null}
@@ -171,25 +289,54 @@ export function App() {
         className="origin-center"
       >
         <Navbar
-          activeSection={scrollState.activeSection}
-          darkSurface={scrollState.darkSurface}
-          logoTransferProgress={scrollState.logoTransferProgress}
+          activeSection={isHomeRoute ? scrollState.activeSection : activeService ? 'services' : 'home'}
+          darkSurface={isHomeRoute ? scrollState.darkSurface : true}
+          logoTransferProgress={isHomeRoute ? scrollState.logoTransferProgress : 0}
+          currentPath={pathname}
           onOpenAuth={handleOpenAuth}
+          onNavigateHomeSection={handleNavigateHomeSection}
         />
         <main>
-          <HeroSection />
-          <div className="relative bg-[#07070a]">
-            <DarkSectionsParticlesCanvas
+          {activeService ? (
+            <ServiceDetailPage
+              service={activeService}
               tier={tier}
               prefersReducedMotion={prefersReducedMotion}
+              onNavigateHomeServices={() => handleNavigateHomeSection('#services')}
+              onSelectService={handleSelectService}
+              onOpenEnquiry={(slug) => handleOpenEnquiry(slug)}
             />
-            <OurServicesSection />
-            <WorkWithUsSection logoTransferProgress={scrollState.logoTransferProgress} />
-            <AboutUsSection />
-            <ContactUsSection />
-          </div>
+          ) : isAdminRoute ? (
+            <AdminEnquiriesPanel
+              onBackHome={() => navigateWithTransition('/', '#top')}
+            />
+          ) : (
+            <>
+              <HeroSection />
+              <div className="relative bg-[#07070a]">
+                <DarkSectionsParticlesCanvas
+                  tier={tier}
+                  prefersReducedMotion={prefersReducedMotion}
+                />
+                <OurServicesSection onSelectService={handleSelectService} />
+                <WorkWithUsSection
+                  logoTransferProgress={scrollState.logoTransferProgress}
+                  onOpenEnquiry={() => handleOpenEnquiry(null)}
+                />
+                <AboutUsSection />
+                <ContactUsSection />
+              </div>
+            </>
+          )}
         </main>
       </div>
+
+      <EnquiryModal
+        open={enquiryModal.open}
+        initialServiceSlug={enquiryModal.serviceSlug}
+        onClose={handleCloseEnquiry}
+        onReturnHome={handleReturnHomeFromEnquiry}
+      />
 
       {authView !== null && (
         <AuthExperience

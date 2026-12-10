@@ -3,7 +3,6 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { ViewportTier } from '../hooks/useViewportAndMotion'
 import { generateCubeParticles } from '../three/generateCubeParticles'
-import { HeroFloatingObjects } from '../three/HeroFloatingObjects'
 import { ParticleCubeFallback } from './ParticleCubeFallback'
 
 interface PointerState {
@@ -591,7 +590,6 @@ export function ParticleCubeCanvas({
         <WebGLErrorBoundary fallback={fallback}>
           <Canvas
             dpr={tier === 'mobile' ? [1, 1.5] : [1, 2]}
-            shadows={mode === 'hero' && tier !== 'mobile' ? 'soft' : false}
             camera={{ position: [0, 0, 7.2], fov: 40, near: 0.1, far: 30 }}
             frameloop={prefersReducedMotion ? 'demand' : 'always'}
             gl={{
@@ -600,13 +598,6 @@ export function ParticleCubeCanvas({
               powerPreference: 'high-performance',
             }}
           >
-            {mode === 'hero' && (
-              <HeroFloatingObjects
-                tier={tier}
-                prefersReducedMotion={prefersReducedMotion}
-                pointerRef={pointerRef}
-              />
-            )}
             <ParticleCubeCluster
               mode={mode}
               tier={tier}

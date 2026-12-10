@@ -10,9 +10,12 @@ import {
   Video,
   type LucideIcon,
 } from 'lucide-react'
+import type { ServiceSlug } from '../data/servicesData'
 import { useViewportAndMotion } from '../hooks/useViewportAndMotion'
 
 interface ServiceItem {
+  slug: ServiceSlug
+  href: `/services/${ServiceSlug}`
   title: string
   description: string
   Icon: LucideIcon
@@ -20,36 +23,48 @@ interface ServiceItem {
 
 const SERVICES: ServiceItem[] = [
   {
+    slug: 'event-management',
+    href: '/services/event-management',
     title: 'Event Management & Concert Production',
     description:
       'Creating and managing memorable events, live shows and concert experiences from planning to execution.',
     Icon: Calendar,
   },
   {
+    slug: 'brand-activations',
+    href: '/services/brand-activations',
     title: 'Experiential Marketing & Brand Activations',
     description:
       'Bringing brands closer to audiences through immersive experiences and engaging brand activations.',
     Icon: Sparkles,
   },
   {
+    slug: 'marketing-promotions',
+    href: '/services/marketing-promotions',
     title: 'Marketing & Promotions',
     description:
       'Developing creative marketing campaigns and promotional strategies that help brands reach their audiences.',
     Icon: Megaphone,
   },
   {
+    slug: 'graphic-design',
+    href: '/services/graphic-design',
     title: 'Graphic Designing',
     description:
       "Creating distinctive visual identities, designs and creative assets that communicate a brand's personality.",
     Icon: PenTool,
   },
   {
+    slug: 'video-production',
+    href: '/services/video-production',
     title: 'Video Editing & Creative Production',
     description:
       'Producing engaging visual content through creative storytelling, video editing and production.',
     Icon: Video,
   },
   {
+    slug: 'web-development',
+    href: '/services/web-development',
     title: 'Website Design & Development',
     description:
       'Designing and developing modern, responsive digital experiences for businesses and brands.',
@@ -57,7 +72,11 @@ const SERVICES: ServiceItem[] = [
   },
 ]
 
-export function OurServicesSection() {
+interface OurServicesSectionProps {
+  onSelectService?: (slug: ServiceSlug) => void
+}
+
+export function OurServicesSection({ onSelectService }: OurServicesSectionProps) {
   const { prefersReducedMotion } = useViewportAndMotion()
   const sectionRef = useRef<HTMLElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -144,12 +163,25 @@ export function OurServicesSection() {
           {SERVICES.map((service, index) => {
             const { Icon } = service
             return (
-              <article
-                key={service.title}
+              <a
+                key={service.slug}
+                href={service.href}
                 ref={(el) => {
                   cardsRef.current[index] = el
                 }}
-                tabIndex={0}
+                onClick={(e) => {
+                  if (
+                    onSelectService &&
+                    !e.metaKey &&
+                    !e.ctrlKey &&
+                    !e.shiftKey &&
+                    !e.altKey &&
+                    e.button === 0
+                  ) {
+                    e.preventDefault()
+                    onSelectService(service.slug)
+                  }
+                }}
                 className="group relative flex h-full min-h-[260px] flex-col justify-between rounded-[22px] border border-white/[0.09] bg-[#0e0e13] p-7 transition-[background-color,border-color,box-shadow,transform] duration-300 ease-out hover:-translate-y-1 hover:border-violet-400/60 hover:bg-[#6d28d9] hover:shadow-[0_24px_56px_-16px_rgba(124,58,237,0.52)] focus-visible:-translate-y-1 focus-visible:border-violet-400/70 focus-visible:bg-[#6d28d9] focus-visible:shadow-[0_24px_56px_-16px_rgba(124,58,237,0.52)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:min-h-[280px] sm:p-8"
               >
                 <div className="mb-10 flex items-start justify-between gap-4 sm:mb-12">
@@ -180,7 +212,7 @@ export function OurServicesSection() {
                     {service.description}
                   </p>
                 </div>
-              </article>
+              </a>
             )
           })}
         </div>

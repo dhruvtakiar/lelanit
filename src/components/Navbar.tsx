@@ -24,14 +24,18 @@ interface NavbarProps {
   activeSection?: 'home' | 'services' | 'work' | 'about' | 'contact'
   darkSurface?: boolean
   logoTransferProgress?: number
+  currentPath?: string
   onOpenAuth?: (view: AuthView) => void
+  onNavigateHomeSection?: (sectionHash: string) => void
 }
 
 export function Navbar({
   activeSection = 'home',
   darkSurface = false,
   logoTransferProgress = 0,
+  currentPath = '/',
   onOpenAuth,
+  onNavigateHomeSection,
 }: NavbarProps) {
   const [menuOpen, setMenuOpen] = useState(false)
   const navRef = useRef<HTMLElement>(null)
@@ -82,6 +86,12 @@ export function Navbar({
       onOpenAuth?.(item.id)
       return
     }
+    if (currentPath !== '/' && onNavigateHomeSection) {
+      event.preventDefault()
+      setMenuOpen(false)
+      onNavigateHomeSection(item.href)
+      return
+    }
     setMenuOpen(false)
   }
 
@@ -106,10 +116,17 @@ export function Navbar({
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
         {/* Independent LELANIT Logo positioned outside the glass navbar on the left */}
         <a
-          href="#top"
+          href={currentPath === '/' ? '#top' : '/'}
           aria-label="LELANIT — Home"
           aria-hidden={logoHidden}
           tabIndex={logoHidden ? -1 : undefined}
+          onClick={(e) => {
+            if (currentPath !== '/' && onNavigateHomeSection) {
+              e.preventDefault()
+              setMenuOpen(false)
+              onNavigateHomeSection('#top')
+            }
+          }}
           style={{
             opacity: logoOpacity,
             transform: `translate3d(${logoShiftX.toFixed(2)}px, ${logoShiftY.toFixed(2)}px, 0) scale(${logoScale.toFixed(3)})`,
@@ -222,7 +239,7 @@ export function Navbar({
               return (
                 <li key={item.label}>
                   <a
-                    href={item.href}
+                    href={currentPath === '/' ? item.href : `/${item.href}`}
                     aria-current={isCurrent ? 'page' : undefined}
                     onClick={(e) => handleNavClick(e, item)}
                     className={[

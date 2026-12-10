@@ -55,15 +55,18 @@ const ENQUIRY_FIELDS: EnquiryFieldPreview[] = [
 
 interface WorkWithUsSectionProps {
   logoTransferProgress: number
+  onOpenEnquiry?: () => void
 }
 
 export function WorkWithUsSection({
   logoTransferProgress,
+  onOpenEnquiry,
 }: WorkWithUsSectionProps) {
-  const { prefersReducedMotion } = useViewportAndMotion()
+  const { tier, prefersReducedMotion } = useViewportAndMotion()
 
   const sectionRef = useRef<HTMLElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
+  const leadRef = useRef<HTMLParagraphElement>(null)
   const blocksRef = useRef<Array<HTMLDivElement | null>>([])
   const inviteRef = useRef<HTMLParagraphElement>(null)
   const dashboardOuterRef = useRef<HTMLDivElement>(null)
@@ -75,16 +78,17 @@ export function WorkWithUsSection({
   useEffect(() => {
     const section = sectionRef.current
     const heading = headingRef.current
+    const lead = leadRef.current
     const blocks = blocksRef.current.filter((el): el is HTMLDivElement => el !== null)
     const invite = inviteRef.current
     const dashboard = dashboardOuterRef.current
     const fields = fieldsRef.current.filter((el): el is HTMLDivElement => el !== null)
     const ctaWrap = ctaWrapRef.current
 
-    if (!section || !heading || !dashboard || !ctaWrap) return
+    if (!section || !heading || !lead || !dashboard || !ctaWrap) return
 
     if (prefersReducedMotion) {
-      gsap.set([heading, ...blocks, invite, dashboard, ...fields, ctaWrap], {
+      gsap.set([heading, lead, ...blocks, invite, dashboard, ...fields, ctaWrap], {
         opacity: 1,
         y: 0,
       })
@@ -93,7 +97,7 @@ export function WorkWithUsSection({
 
     const ctx = gsap.context(() => {
       gsap.set(heading, { opacity: 0, y: 20 })
-      gsap.set([...blocks, invite], { opacity: 0, y: 16 })
+      gsap.set([lead, ...blocks, invite], { opacity: 0, y: 16 })
       gsap.set(dashboard, { opacity: 0, y: 28 })
       gsap.set(fields, { opacity: 0, y: 14 })
       gsap.set(ctaWrap, { opacity: 0, y: 12 })
@@ -114,7 +118,7 @@ export function WorkWithUsSection({
           ease: 'power3.out',
         })
         .to(
-          [...blocks, invite],
+          [lead, ...blocks, invite],
           {
             opacity: 1,
             y: 0,
@@ -162,9 +166,9 @@ export function WorkWithUsSection({
     }
   }, [prefersReducedMotion])
 
-  // Restrained, GPU-only 3D pointer tilt for the floating dashboard
+  // Restrained, GPU-only 3D pointer tilt for the floating dashboard (reduced on mobile)
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (prefersReducedMotion || e.pointerType === 'touch') return
+    if (prefersReducedMotion || tier === 'mobile' || e.pointerType === 'touch') return
     const card = dashboardTiltRef.current
     if (!card) return
     const rect = card.getBoundingClientRect()
@@ -222,7 +226,16 @@ export function WorkWithUsSection({
             WORK WITH US
           </h2>
 
-          <div className="mt-10 space-y-6 sm:mt-12 sm:space-y-7">
+          <p
+            ref={leadRef}
+            className="mt-5 max-w-[35rem] text-[15.5px] leading-[1.65] text-zinc-200 sm:mt-6 sm:text-[17px]"
+          >
+            Every great project begins with an idea. At LELANIT, we bring
+            creativity, strategy and execution together to turn those ideas into
+            experiences that matter.
+          </p>
+
+          <div className="mt-9 space-y-6 sm:mt-10 sm:space-y-7">
             {VALUE_BLOCKS.map((block, index) => (
               <div
                 key={block.title}
@@ -250,22 +263,22 @@ export function WorkWithUsSection({
           </p>
         </div>
 
-        {/* RIGHT COLUMN — Floating vertical 3D project-enquiry dashboard */}
+        {/* RIGHT COLUMN — Floating 9:16-proportioned 3D project-enquiry dashboard */}
         <div className="flex justify-center lg:col-span-6 lg:justify-end">
           <div
             ref={dashboardOuterRef}
-            className="w-full max-w-[318px] sm:max-w-[336px] lg:max-w-[348px]"
+            className="w-full max-w-[304px] sm:max-w-[322px] lg:max-w-[336px]"
             onPointerMove={handlePointerMove}
             onPointerLeave={handlePointerLeave}
           >
-            <div className={prefersReducedMotion ? '' : 'dashboard-float'}>
+            <div className={prefersReducedMotion || tier === 'mobile' ? '' : 'dashboard-float'}>
               <div
                 ref={dashboardTiltRef}
                 style={{
                   transform: 'perspective(1200px) rotateX(0deg) rotateY(0deg)',
                   transformStyle: 'preserve-3d',
                 }}
-                className="relative flex w-full flex-col rounded-[26px] border border-white/85 bg-[#fcfcfd] px-5 py-6 text-neutral-950 shadow-[0_38px_95px_-26px_rgba(0,0,0,0.88),0_0_72px_-22px_rgba(124,58,237,0.28)] transition-transform duration-300 ease-out sm:px-6 sm:py-7"
+                className="relative flex min-h-[504px] w-full flex-col justify-between rounded-[28px] border border-white/85 bg-[#fcfcfd] px-5 py-7 text-neutral-950 shadow-[0_38px_95px_-26px_rgba(0,0,0,0.88),0_0_72px_-22px_rgba(124,58,237,0.28)] transition-transform duration-300 ease-out sm:min-h-[536px] sm:px-6 sm:py-8"
               >
                 {/* Restrained top-corner glass specular highlight */}
                 <div
@@ -346,11 +359,12 @@ export function WorkWithUsSection({
                   ))}
                 </div>
 
-                {/* Bottom CTA prepared for future enquiry form connection */}
+                {/* Bottom CTA connected to the central Work With Us enquiry experience */}
                 <div ref={ctaWrapRef} className="relative z-10">
                   <button
                     type="button"
                     data-cta="fill-the-details"
+                    onClick={() => onOpenEnquiry?.()}
                     className="w-full rounded-xl bg-neutral-950 px-5 py-3 text-[12px] font-semibold uppercase tracking-[0.15em] text-white transition-[background-color,box-shadow,transform] duration-300 ease-out hover:bg-neutral-500 hover:shadow-[0_10px_24px_-10px_rgba(10,10,10,0.45)] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950"
                   >
                     FILL THE DETAILS
