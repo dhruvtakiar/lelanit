@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { Phone } from 'lucide-react'
+import { Clock, Mail, MessageCircle, Phone } from 'lucide-react'
 import { useViewportAndMotion } from '../hooks/useViewportAndMotion'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -9,34 +9,45 @@ gsap.registerPlugin(ScrollTrigger)
 interface ContactDetail {
   label: string
   value: string
+  href?: string
+  external?: boolean
+  Icon: typeof Mail
 }
 
-/**
- * Temporary demo contact placeholders.
- * Replace with official LELANIT contact details before launch.
- */
-const DEMO_CONTACT_DETAILS: ContactDetail[] = [
+const OFFICIAL_CONTACT_DETAILS: ContactDetail[] = [
   {
-    label: 'EMAIL ADDRESS (DEMO)',
-    value: 'hello@lelanit.example',
+    label: 'EMAIL ADDRESS',
+    value: 'business@lelanit.in',
+    href: 'mailto:business@lelanit.in',
+    Icon: Mail,
   },
   {
-    label: 'CONTACT NUMBER (DEMO)',
-    value: '+91 00000 00000',
+    label: 'CONTACT NUMBER',
+    value: '+91 84080 42806',
+    href: 'tel:+918408042806',
+    Icon: Phone,
   },
   {
-    label: 'WHATSAPP (DEMO)',
-    value: '+91 00000 00000',
+    label: 'WHATSAPP NUMBER',
+    value: '+91 84080 42806',
+    href: 'https://wa.me/918408042806',
+    external: true,
+    Icon: MessageCircle,
   },
   {
-    label: 'AVAILABILITY (DEMO)',
-    value: 'Mon – Sat · By Appointment',
+    label: 'AVAILABILITY',
+    value: '24/7 (by appointment)',
+    Icon: Clock,
   },
 ]
 
 interface SocialChannel {
   name: string
+  tooltip?: string
+  ariaLabel: string
   href: string
+  external?: boolean
+  configured: boolean
   accent: 'blue' | 'violet'
   renderIcon: () => React.ReactNode
 }
@@ -44,7 +55,9 @@ interface SocialChannel {
 const SOCIAL_CHANNELS: SocialChannel[] = [
   {
     name: 'LinkedIn',
-    href: '#linkedin-placeholder',
+    ariaLabel: 'LinkedIn (coming soon)',
+    href: '#linkedin',
+    configured: false,
     accent: 'blue',
     renderIcon: () => (
       <svg
@@ -65,7 +78,9 @@ const SOCIAL_CHANNELS: SocialChannel[] = [
   },
   {
     name: 'Instagram',
-    href: '#instagram-placeholder',
+    ariaLabel: 'Instagram (coming soon)',
+    href: '#instagram',
+    configured: false,
     accent: 'violet',
     renderIcon: () => (
       <svg
@@ -86,7 +101,11 @@ const SOCIAL_CHANNELS: SocialChannel[] = [
   },
   {
     name: 'WhatsApp',
-    href: '#whatsapp-placeholder',
+    tooltip: 'WhatsApp',
+    ariaLabel: 'Chat on WhatsApp with +91 84080 42806',
+    href: 'https://wa.me/918408042806',
+    external: true,
+    configured: true,
     accent: 'blue',
     renderIcon: () => (
       <svg
@@ -106,7 +125,10 @@ const SOCIAL_CHANNELS: SocialChannel[] = [
   },
   {
     name: 'Phone',
-    href: '#phone-placeholder',
+    tooltip: 'Phone',
+    ariaLabel: 'Call +91 84080 42806',
+    href: 'tel:+918408042806',
+    configured: true,
     accent: 'violet',
     renderIcon: () => (
       <Phone className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
@@ -114,7 +136,10 @@ const SOCIAL_CHANNELS: SocialChannel[] = [
   },
   {
     name: 'Gmail',
-    href: '#gmail-placeholder',
+    tooltip: 'Email',
+    ariaLabel: 'Email business@lelanit.in',
+    href: 'mailto:business@lelanit.in',
+    configured: true,
     accent: 'blue',
     renderIcon: () => (
       <svg
@@ -176,7 +201,7 @@ export function ContactUsSection() {
       ref={sectionRef}
       id="contact"
       aria-labelledby="contact-us-heading"
-      className="relative overflow-hidden bg-[#07070a] text-white"
+      className="relative z-[2] overflow-hidden bg-transparent text-white"
     >
       <div
         aria-hidden="true"
@@ -188,7 +213,7 @@ export function ContactUsSection() {
       />
 
       <div className="relative z-10 mx-auto grid max-w-7xl grid-cols-1 items-start gap-14 px-5 py-24 sm:px-8 sm:py-28 lg:grid-cols-12 lg:items-end lg:gap-16 lg:px-10 lg:py-32">
-        {/* Left Side: Heading, invitation & clearly labelled demo contact details */}
+        {/* Left Side: Heading, invitation & official contact details */}
         <div ref={leftRef} className="lg:col-span-6">
           <h2
             id="contact-us-heading"
@@ -203,16 +228,31 @@ export function ContactUsSection() {
           </p>
 
           <dl className="mt-10 grid grid-cols-1 gap-6 border-t border-white/[0.08] pt-8 sm:grid-cols-2 sm:gap-x-10 sm:gap-y-7">
-            {DEMO_CONTACT_DETAILS.map((item) => (
-              <div key={item.label}>
-                <dt className="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-zinc-500">
-                  {item.label}
-                </dt>
-                <dd className="mt-1.5 text-[15px] font-medium tracking-[-0.01em] text-zinc-100 sm:text-[15.5px]">
-                  {item.value}
-                </dd>
-              </div>
-            ))}
+            {OFFICIAL_CONTACT_DETAILS.map((item) => {
+              const { Icon } = item
+              return (
+                <div key={item.label}>
+                  <dt className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.18em] text-zinc-500">
+                    <Icon className="h-3.5 w-3.5 text-violet-400/85" strokeWidth={1.8} aria-hidden="true" />
+                    <span>{item.label}</span>
+                  </dt>
+                  <dd className="mt-1.5 text-[15px] font-medium tracking-[-0.01em] text-zinc-100 sm:text-[15.5px]">
+                    {item.href ? (
+                      <a
+                        href={item.href}
+                        target={item.external ? '_blank' : undefined}
+                        rel={item.external ? 'noopener noreferrer' : undefined}
+                        className="inline-block rounded transition-colors duration-200 hover:text-violet-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                      >
+                        {item.value}
+                      </a>
+                    ) : (
+                      item.value
+                    )}
+                  </dd>
+                </div>
+              )
+            })}
           </dl>
         </div>
 
@@ -227,15 +267,27 @@ export function ContactUsSection() {
               <a
                 key={channel.name}
                 href={channel.href}
-                aria-label={`${channel.name} (placeholder link)`}
-                onClick={(e) => e.preventDefault()}
+                target={channel.external ? '_blank' : undefined}
+                rel={channel.external ? 'noopener noreferrer' : undefined}
+                title={channel.tooltip}
+                aria-label={channel.ariaLabel}
+                aria-disabled={channel.configured ? undefined : true}
+                onClick={channel.configured ? undefined : (e) => e.preventDefault()}
                 className={[
-                  'group flex flex-col items-center justify-center gap-2.5 rounded-2xl border border-white/[0.09] bg-[#0e0e14] px-3 py-5 text-zinc-300 transition-[transform,background-color,border-color,color,box-shadow] duration-300 ease-out hover:-translate-y-1 hover:text-white focus-visible:-translate-y-1 focus-visible:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white',
+                  'group relative flex flex-col items-center justify-center gap-2.5 rounded-2xl border border-white/[0.09] bg-[#0e0e14] px-3 py-5 text-zinc-300 transition-[transform,background-color,border-color,color,box-shadow] duration-300 ease-out hover:-translate-y-1 hover:text-white focus-visible:-translate-y-1 focus-visible:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white',
                   channel.accent === 'violet'
                     ? 'hover:border-violet-400/55 hover:bg-violet-500/[0.09] hover:shadow-[0_14px_34px_-12px_rgba(124,58,237,0.42)] focus-visible:border-violet-400/65'
                     : 'hover:border-blue-400/55 hover:bg-blue-500/[0.09] hover:shadow-[0_14px_34px_-12px_rgba(37,99,235,0.42)] focus-visible:border-blue-400/65',
                 ].join(' ')}
               >
+                {channel.tooltip && (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 translate-y-1 whitespace-nowrap rounded-md border border-white/15 bg-[#161620] px-2 py-0.5 text-[11px] font-medium text-zinc-100 opacity-0 shadow-lg transition-[opacity,transform] duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100"
+                  >
+                    {channel.tooltip}
+                  </span>
+                )}
                 <span
                   className={[
                     'transition-transform duration-300 ease-out group-hover:scale-110',

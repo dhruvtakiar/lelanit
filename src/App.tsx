@@ -2,10 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { AboutUsSection } from './components/AboutUsSection'
 import { AuthExperience, type AuthView } from './components/AuthExperience'
 import { ContactUsSection } from './components/ContactUsSection'
+import { DarkSectionsParticlesCanvas } from './components/DarkSectionsParticlesCanvas'
 import { HeroSection } from './components/HeroSection'
 import { Navbar } from './components/Navbar'
 import { OurServicesSection } from './components/OurServicesSection'
 import { WorkWithUsSection } from './components/WorkWithUsSection'
+import { useViewportAndMotion } from './hooks/useViewportAndMotion'
 
 type ActiveSection = 'home' | 'services' | 'work' | 'about' | 'contact'
 
@@ -17,6 +19,7 @@ function getAuthFromHash(): AuthView | null {
 }
 
 export function App() {
+  const { tier, prefersReducedMotion } = useViewportAndMotion()
   const [scrollState, setScrollState] = useState<{
     activeSection: ActiveSection
     darkSurface: boolean
@@ -175,10 +178,16 @@ export function App() {
         />
         <main>
           <HeroSection />
-          <OurServicesSection />
-          <WorkWithUsSection logoTransferProgress={scrollState.logoTransferProgress} />
-          <AboutUsSection />
-          <ContactUsSection />
+          <div className="relative bg-[#07070a]">
+            <DarkSectionsParticlesCanvas
+              tier={tier}
+              prefersReducedMotion={prefersReducedMotion}
+            />
+            <OurServicesSection />
+            <WorkWithUsSection logoTransferProgress={scrollState.logoTransferProgress} />
+            <AboutUsSection />
+            <ContactUsSection />
+          </div>
         </main>
       </div>
 

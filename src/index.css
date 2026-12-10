@@ -20,6 +20,13 @@
       0 4px 12px -2px rgba(10, 10, 18, 0.07),
       inset 0 1px 0 rgba(255, 255, 255, 0.98);
     color-scheme: light;
+    --in-oklab: ;
+  }
+
+  @supports (background: linear-gradient(in oklab, white, black)) {
+    :root {
+      --in-oklab: in oklab;
+    }
   }
 
   html {
@@ -93,17 +100,18 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
-/* Smooth multi-stop bridge from near-white hero (#fafafc) to deep dark services (#07070a) */
+/* Smooth multi-stop bridge from near-white hero (#fafafc) to deep dark services (#07070a), fading cleanly into the dark particle canvas */
 .hero-to-dark-transition {
   background: linear-gradient(
     to bottom,
     #fafafc 0%,
-    #ececf2 16%,
-    #bcbcc9 34%,
-    #666677 54%,
-    #252530 74%,
-    #0e0e14 89%,
-    #07070a 100%
+    #ececf2 15%,
+    #bcbcc9 31%,
+    #666677 49%,
+    #252530 67%,
+    #0e0e14 80%,
+    #07070a 87%,
+    rgba(7, 7, 10, 0) 100%
   );
 }
 
@@ -236,30 +244,84 @@
   }
 }
 
-/* Soft near-white radial halo behind hero text so particles never impair legibility */
+/* Ultra-subtle veil so pink-blue gradient stays rich in bottom-left while text remains crisp */
 .hero-legibility-veil {
   background: radial-gradient(
-    ellipse 80% 75% at 38% 52%,
-    rgba(250, 250, 252, 0.88) 0%,
-    rgba(250, 250, 252, 0.64) 52%,
-    rgba(250, 250, 252, 0) 100%
+    ellipse 72% 68% at 34% 52%,
+    rgba(255, 252, 255, 0.16) 0%,
+    rgba(255, 252, 255, 0.06) 44%,
+    rgba(255, 252, 255, 0) 72%
   );
 }
 
-/* Layer 2: Subtle electric-blue & violet radial atmosphere anchored behind the 3D particle cube */
+/* Layer 1: Full-coverage Antigravity-inspired pastel pink, rose, lavender, pale violet & light electric blue gradient */
+.hero-antigravity-gradient {
+  background-color: #f3dff4;
+  background-image:
+    radial-gradient(
+      ellipse 72% 66% at 8% 92%,
+      rgba(246, 174, 212, 0.78) 0%,
+      rgba(249, 201, 226, 0.44) 44%,
+      rgba(249, 201, 226, 0) 78%
+    ),
+    radial-gradient(
+      ellipse 68% 60% at 8% 10%,
+      rgba(239, 214, 249, 0.82) 0%,
+      rgba(235, 221, 252, 0.42) 46%,
+      rgba(235, 221, 252, 0) 78%
+    ),
+    radial-gradient(
+      ellipse 72% 66% at 92% 14%,
+      rgba(148, 194, 255, 0.74) 0%,
+      rgba(179, 211, 255, 0.38) 46%,
+      rgba(179, 211, 255, 0) 80%
+    ),
+    radial-gradient(
+      ellipse 68% 60% at 50% 88%,
+      rgba(196, 172, 252, 0.6) 0%,
+      rgba(213, 196, 253, 0.28) 48%,
+      rgba(213, 196, 253, 0) 80%
+    ),
+    radial-gradient(
+      ellipse 66% 58% at 92% 88%,
+      rgba(233, 190, 244, 0.6) 0%,
+      rgba(222, 204, 252, 0.26) 48%,
+      rgba(222, 204, 252, 0) 78%
+    ),
+    radial-gradient(
+      ellipse 64% 58% at 50% 48%,
+      rgba(246, 210, 239, 0.48) 0%,
+      rgba(216, 218, 254, 0.26) 48%,
+      rgba(216, 218, 254, 0) 82%
+    ),
+    linear-gradient(
+      132deg var(--in-oklab),
+      #f3e5f8 0%,
+      #f8d9eb 34%,
+      #e6d8fc 66%,
+      #d6e6ff 100%
+    );
+}
+
+/* Layer 2: Soft organic Antigravity pink & light electric blue ambient blooms */
 .hero-ambient-glow {
   background-image:
     radial-gradient(
-      ellipse 54% 46% at 50% 30%,
-      rgba(37, 99, 235, 0.075) 0%,
-      rgba(37, 99, 235, 0.028) 42%,
-      rgba(250, 250, 252, 0) 72%
+      ellipse 58% 48% at 72% 30%,
+      rgba(128, 182, 255, 0.34) 0%,
+      rgba(156, 199, 255, 0.14) 46%,
+      rgba(248, 244, 255, 0) 76%
     ),
     radial-gradient(
-      ellipse 48% 42% at 58% 36%,
-      rgba(124, 58, 237, 0.065) 0%,
-      rgba(124, 58, 237, 0.022) 40%,
-      rgba(250, 250, 252, 0) 70%
+      ellipse 56% 50% at 24% 76%,
+      rgba(244, 165, 208, 0.32) 0%,
+      rgba(248, 196, 224, 0.12) 48%,
+      rgba(248, 244, 255, 0) 76%
+    ),
+    radial-gradient(
+      ellipse 52% 46% at 54% 56%,
+      rgba(190, 168, 252, 0.26) 0%,
+      rgba(190, 168, 252, 0) 74%
     );
 }
 
@@ -267,18 +329,43 @@
   .hero-ambient-glow {
     background-image:
       radial-gradient(
-        ellipse 42% 54% at 69% 47%,
-        rgba(37, 99, 235, 0.082) 0%,
-        rgba(37, 99, 235, 0.03) 44%,
-        rgba(250, 250, 252, 0) 74%
+        ellipse 48% 58% at 82% 28%,
+        rgba(124, 180, 255, 0.36) 0%,
+        rgba(156, 199, 255, 0.14) 46%,
+        rgba(248, 244, 255, 0) 76%
       ),
       radial-gradient(
-        ellipse 38% 48% at 76% 56%,
-        rgba(124, 58, 237, 0.068) 0%,
-        rgba(124, 58, 237, 0.022) 42%,
-        rgba(250, 250, 252, 0) 72%
+        ellipse 48% 56% at 18% 82%,
+        rgba(242, 160, 206, 0.36) 0%,
+        rgba(248, 196, 224, 0.14) 48%,
+        rgba(248, 244, 255, 0) 76%
+      ),
+      radial-gradient(
+        ellipse 46% 52% at 52% 62%,
+        rgba(186, 164, 252, 0.28) 0%,
+        rgba(186, 164, 252, 0) 74%
       );
   }
+}
+
+/* Layer 2b: Very fine, low-opacity architectural grid spread evenly across the hero background */
+.hero-fine-grid {
+  background-image:
+    linear-gradient(to right, rgba(15, 23, 42, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.05) 1px, transparent 1px);
+  background-size: 52px 52px;
+  -webkit-mask-image: radial-gradient(
+    ellipse 92% 88% at 50% 50%,
+    rgba(0, 0, 0, 0.55) 0%,
+    rgba(0, 0, 0, 0.78) 65%,
+    rgba(0, 0, 0, 0.96) 100%
+  );
+  mask-image: radial-gradient(
+    ellipse 92% 88% at 50% 50%,
+    rgba(0, 0, 0, 0.55) 0%,
+    rgba(0, 0, 0, 0.78) 65%,
+    rgba(0, 0, 0, 0.96) 100%
+  );
 }
 
 /* Layer 3: Faint architectural grid fading softly near the centre and main headline */

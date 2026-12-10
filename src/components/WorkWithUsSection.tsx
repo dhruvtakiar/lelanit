@@ -199,7 +199,7 @@ export function WorkWithUsSection({
       ref={sectionRef}
       id="work-with-us"
       aria-labelledby="work-with-us-heading"
-      className="relative overflow-hidden bg-[#07070a] text-white"
+      className="relative z-[2] overflow-hidden bg-transparent text-white"
     >
       {/* Subtle hairline divider & ambient violet/blue glow behind the floating dashboard */}
       <div

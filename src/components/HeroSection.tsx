@@ -75,16 +75,16 @@ export function HeroSection() {
     <section
       id="top"
       aria-label="LELANIT Hero"
-      className="relative flex min-h-dvh w-full items-end overflow-hidden bg-[#fafafc] lg:items-center"
+      className="hero-antigravity-gradient relative flex min-h-dvh w-full items-end overflow-hidden lg:items-center"
     >
-      {/* Layered atmospheric digital canvas: ambient radial light, faint masked grid, and static grain */}
+      {/* Layered Antigravity-inspired pink & blue ambient radial canvas, subtle fine grid, and static grain */}
       <div
         aria-hidden="true"
         className="hero-ambient-glow pointer-events-none absolute -inset-6 z-0"
       />
       <div
         aria-hidden="true"
-        className="hero-tech-grid pointer-events-none absolute inset-0 z-0"
+        className="hero-fine-grid pointer-events-none absolute inset-0 z-0"
       />
       <div
         aria-hidden="true"

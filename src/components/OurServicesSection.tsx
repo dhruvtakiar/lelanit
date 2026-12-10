@@ -117,7 +117,7 @@ export function OurServicesSection() {
       ref={sectionRef}
       id="services"
       aria-labelledby="our-services-heading"
-      className="relative scroll-mt-0 overflow-hidden bg-[#07070a] text-white"
+      className="relative z-[2] scroll-mt-0 overflow-hidden bg-transparent text-white"
     >
       {/* Gradual smooth transition from near-white Hero (#FAFAFC) into deep dark theme */}
       <div

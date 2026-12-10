@@ -161,7 +161,7 @@ export function AboutUsSection() {
       onClick={() => {
         if (selectedId) setSelectedId(null)
       }}
-      className="relative overflow-hidden bg-[#07070a] text-white"
+      className="relative z-[2] overflow-hidden bg-transparent text-white"
     >
       <div
         aria-hidden="true"
