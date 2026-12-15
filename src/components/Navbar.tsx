@@ -6,16 +6,17 @@ import { LelanitLogo } from './LelanitLogo'
 interface NavItem {
   label: string
   href: string
-  kind: 'link' | 'login' | 'signup'
+  routePath?: string
+  kind: 'route' | 'contact' | 'login' | 'signup'
   id: 'home' | 'services' | 'work' | 'about' | 'contact' | 'login' | 'signup'
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { id: 'home', label: 'Home', href: '#top', kind: 'link' },
-  { id: 'services', label: 'Our Services', href: '#services', kind: 'link' },
-  { id: 'work', label: 'Work with Us', href: '#work-with-us', kind: 'link' },
-  { id: 'about', label: 'About Us', href: '#about', kind: 'link' },
-  { id: 'contact', label: 'Contact Us', href: '#contact', kind: 'link' },
+  { id: 'home', label: 'Home', href: '/', routePath: '/', kind: 'route' },
+  { id: 'services', label: 'Our Services', href: '/services', routePath: '/services', kind: 'route' },
+  { id: 'work', label: 'Work With Us', href: '/work-with-us', routePath: '/work-with-us', kind: 'route' },
+  { id: 'about', label: 'About Us', href: '/about', routePath: '/about', kind: 'route' },
+  { id: 'contact', label: 'Contact Us', href: '/#contact', kind: 'contact' },
   { id: 'login', label: 'Login', href: '#login', kind: 'login' },
   { id: 'signup', label: 'Sign Up', href: '#signup', kind: 'signup' },
 ]
@@ -26,6 +27,7 @@ interface NavbarProps {
   logoTransferProgress?: number
   currentPath?: string
   onOpenAuth?: (view: AuthView) => void
+  onNavigateRoute?: (path: string) => void
   onNavigateHomeSection?: (sectionHash: string) => void
 }
 
@@ -35,6 +37,7 @@ export function Navbar({
   logoTransferProgress = 0,
   currentPath = '/',
   onOpenAuth,
+  onNavigateRoute,
   onNavigateHomeSection,
 }: NavbarProps) {
   const [menuOpen, setMenuOpen] = useState(false)
@@ -86,12 +89,43 @@ export function Navbar({
       onOpenAuth?.(item.id)
       return
     }
-    if (currentPath !== '/' && onNavigateHomeSection) {
-      event.preventDefault()
-      setMenuOpen(false)
-      onNavigateHomeSection(item.href)
+
+    if (item.kind === 'contact') {
+      if (
+        !event.metaKey &&
+        !event.ctrlKey &&
+        !event.shiftKey &&
+        !event.altKey &&
+        event.button === 0
+      ) {
+        event.preventDefault()
+        setMenuOpen(false)
+        onNavigateHomeSection?.('#contact')
+      } else {
+        setMenuOpen(false)
+      }
       return
     }
+
+    if (
+      item.kind === 'route' &&
+      item.routePath &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      !event.shiftKey &&
+      !event.altKey &&
+      event.button === 0
+    ) {
+      event.preventDefault()
+      setMenuOpen(false)
+      if (item.routePath === '/' && currentPath === '/') {
+        onNavigateHomeSection?.('#top')
+      } else {
+        onNavigateRoute?.(item.routePath)
+      }
+      return
+    }
+
     setMenuOpen(false)
   }
 
@@ -116,15 +150,19 @@ export function Navbar({
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
         {/* Independent LELANIT Logo positioned outside the glass navbar on the left */}
         <a
-          href={currentPath === '/' ? '#top' : '/'}
+          href="/"
           aria-label="LELANIT — Home"
           aria-hidden={logoHidden}
           tabIndex={logoHidden ? -1 : undefined}
           onClick={(e) => {
-            if (currentPath !== '/' && onNavigateHomeSection) {
+            if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
               e.preventDefault()
               setMenuOpen(false)
-              onNavigateHomeSection('#top')
+              if (currentPath === '/') {
+                onNavigateHomeSection?.('#top')
+              } else {
+                onNavigateRoute?.('/')
+              }
             }
           }}
           style={{
@@ -239,7 +277,7 @@ export function Navbar({
               return (
                 <li key={item.label}>
                   <a
-                    href={currentPath === '/' ? item.href : `/${item.href}`}
+                    href={item.href}
                     aria-current={isCurrent ? 'page' : undefined}
                     onClick={(e) => handleNavClick(e, item)}
                     className={[

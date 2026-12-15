@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { ChevronDown } from 'lucide-react'
+import { ArrowLeft, ChevronDown } from 'lucide-react'
 import { useViewportAndMotion } from '../hooks/useViewportAndMotion'
 import { LelanitLogo } from './LelanitLogo'
 
@@ -54,13 +54,17 @@ const ENQUIRY_FIELDS: EnquiryFieldPreview[] = [
 ]
 
 interface WorkWithUsSectionProps {
+  standalone?: boolean
   logoTransferProgress: number
   onOpenEnquiry?: () => void
+  onBackHome?: () => void
 }
 
 export function WorkWithUsSection({
+  standalone = false,
   logoTransferProgress,
   onOpenEnquiry,
+  onBackHome,
 }: WorkWithUsSectionProps) {
   const { tier, prefersReducedMotion } = useViewportAndMotion()
 
@@ -203,21 +207,46 @@ export function WorkWithUsSection({
       ref={sectionRef}
       id="work-with-us"
       aria-labelledby="work-with-us-heading"
-      className="relative z-[2] overflow-hidden bg-transparent text-white"
+      className="relative z-[2] scroll-mt-4 overflow-hidden bg-transparent text-white"
     >
       {/* Subtle hairline divider & ambient violet/blue glow behind the floating dashboard */}
-      <div
-        aria-hidden="true"
-        className="mx-auto h-px max-w-7xl bg-gradient-to-r from-transparent via-white/[0.08] to-transparent"
-      />
+      {!standalone && (
+        <div
+          aria-hidden="true"
+          className="mx-auto h-px max-w-7xl bg-gradient-to-r from-transparent via-white/[0.08] to-transparent"
+        />
+      )}
       <div
         aria-hidden="true"
         className="work-ambient-glow pointer-events-none absolute inset-0"
       />
 
-      <div className="relative z-10 mx-auto grid max-w-7xl grid-cols-1 items-center gap-14 px-5 py-24 sm:px-8 sm:py-28 lg:grid-cols-12 lg:gap-16 lg:px-10 lg:py-36">
+      <div
+        className={[
+          'relative z-10 mx-auto grid max-w-7xl grid-cols-1 items-center gap-14 px-5 pb-24 sm:px-8 sm:pb-28 lg:grid-cols-12 lg:gap-16 lg:px-10 lg:pb-36',
+          standalone ? 'pt-28 sm:pt-32 lg:pt-36' : 'pt-24 sm:pt-28 lg:pt-36',
+        ].join(' ')}
+      >
         {/* LEFT COLUMN — Heading & persuasive copy */}
         <div className="lg:col-span-6">
+          {standalone && onBackHome && (
+            <div className="mb-8">
+              <a
+                href="/"
+                onClick={(e) => {
+                  if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+                    e.preventDefault()
+                    onBackHome()
+                  }
+                }}
+                className="glass-surface-dark inline-flex items-center gap-2 rounded-full px-4 py-2 text-[12.5px] font-medium text-zinc-200 transition-[background-color,border-color,color,transform] duration-200 hover:border-white/30 hover:bg-white/12 hover:text-white active:scale-[0.97]"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.9} aria-hidden="true" />
+                <span>Back to Home</span>
+              </a>
+            </div>
+          )}
+
           <h2
             ref={headingRef}
             id="work-with-us-heading"

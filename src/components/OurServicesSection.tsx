@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import gsap from 'gsap'
 import {
+  ArrowLeft,
   ArrowUpRight,
   Calendar,
   Megaphone,
@@ -73,10 +74,16 @@ const SERVICES: ServiceItem[] = [
 ]
 
 interface OurServicesSectionProps {
+  standalone?: boolean
   onSelectService?: (slug: ServiceSlug) => void
+  onBackHome?: () => void
 }
 
-export function OurServicesSection({ onSelectService }: OurServicesSectionProps) {
+export function OurServicesSection({
+  standalone = false,
+  onSelectService,
+  onBackHome,
+}: OurServicesSectionProps) {
   const { prefersReducedMotion } = useViewportAndMotion()
   const sectionRef = useRef<HTMLElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -138,19 +145,47 @@ export function OurServicesSection({ onSelectService }: OurServicesSectionProps)
       aria-labelledby="our-services-heading"
       className="relative z-[2] scroll-mt-0 overflow-hidden bg-transparent text-white"
     >
-      {/* Gradual smooth transition from near-white Hero (#FAFAFC) into deep dark theme */}
-      <div
-        aria-hidden="true"
-        className="hero-to-dark-transition pointer-events-none h-56 w-full sm:h-72 lg:h-80"
-      />
+      {/* Gradual smooth transition from near-white Hero (#FAFAFC) into deep dark theme on homepage */}
+      {!standalone && (
+        <div
+          aria-hidden="true"
+          className="hero-to-dark-transition pointer-events-none h-56 w-full sm:h-72 lg:h-80"
+        />
+      )}
 
       {/* Restrained dark-violet ambient lighting */}
       <div
         aria-hidden="true"
-        className="services-ambient-glow pointer-events-none absolute inset-x-0 bottom-0 top-48"
+        className={[
+          'services-ambient-glow pointer-events-none absolute inset-x-0 bottom-0',
+          standalone ? 'top-0' : 'top-48',
+        ].join(' ')}
       />
 
-      <div className="relative z-10 mx-auto max-w-7xl px-5 pb-24 pt-10 sm:px-8 sm:pb-28 sm:pt-12 lg:px-10 lg:pb-36 lg:pt-14">
+      <div
+        className={[
+          'relative z-10 mx-auto max-w-7xl px-5 pb-24 sm:px-8 sm:pb-28 lg:px-10 lg:pb-36',
+          standalone ? 'pt-28 sm:pt-32 lg:pt-36' : 'pt-10 sm:pt-12 lg:pt-14',
+        ].join(' ')}
+      >
+        {standalone && onBackHome && (
+          <div className="mb-8">
+            <a
+              href="/"
+              onClick={(e) => {
+                if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+                  e.preventDefault()
+                  onBackHome()
+                }
+              }}
+              className="glass-surface-dark inline-flex items-center gap-2 rounded-full px-4 py-2 text-[12.5px] font-medium text-zinc-200 transition-[background-color,border-color,color,transform] duration-200 hover:border-white/30 hover:bg-white/12 hover:text-white active:scale-[0.97]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.9} aria-hidden="true" />
+              <span>Back to Home</span>
+            </a>
+          </div>
+        )}
+
         <h2
           ref={headingRef}
           id="our-services-heading"

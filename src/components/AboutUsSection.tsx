@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { ArrowLeft } from 'lucide-react'
 import { COMPANY_MOMENTS, type CompanyMoment } from '../data/companyMoments'
 import { useViewportAndMotion } from '../hooks/useViewportAndMotion'
 
@@ -101,7 +102,15 @@ function MomentCard({
   )
 }
 
-export function AboutUsSection() {
+interface AboutUsSectionProps {
+  standalone?: boolean
+  onBackHome?: () => void
+}
+
+export function AboutUsSection({
+  standalone = false,
+  onBackHome,
+}: AboutUsSectionProps = {}) {
   const { prefersReducedMotion } = useViewportAndMotion()
   const [selectedId, setSelectedId] = useState<string | null>(null)
 
@@ -161,19 +170,44 @@ export function AboutUsSection() {
       onClick={() => {
         if (selectedId) setSelectedId(null)
       }}
-      className="relative z-[2] overflow-hidden bg-transparent text-white"
+      className="relative z-[2] scroll-mt-4 overflow-hidden bg-transparent text-white"
     >
-      <div
-        aria-hidden="true"
-        className="mx-auto h-px max-w-7xl bg-gradient-to-r from-transparent via-white/[0.08] to-transparent"
-      />
+      {!standalone && (
+        <div
+          aria-hidden="true"
+          className="mx-auto h-px max-w-7xl bg-gradient-to-r from-transparent via-white/[0.08] to-transparent"
+        />
+      )}
       <div
         aria-hidden="true"
         className="about-ambient-glow pointer-events-none absolute inset-0"
       />
 
       {/* Heading, Exact Quote & Two-Column Company Introduction */}
-      <div className="relative z-10 mx-auto max-w-7xl px-5 pt-24 sm:px-8 sm:pt-28 lg:px-10 lg:pt-36">
+      <div
+        className={[
+          'relative z-10 mx-auto max-w-7xl px-5 sm:px-8 lg:px-10',
+          standalone ? 'pt-28 sm:pt-32 lg:pt-36' : 'pt-24 sm:pt-28 lg:pt-36',
+        ].join(' ')}
+      >
+        {standalone && onBackHome && (
+          <div className="mb-8">
+            <a
+              href="/"
+              onClick={(e) => {
+                if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+                  e.preventDefault()
+                  onBackHome()
+                }
+              }}
+              className="glass-surface-dark inline-flex items-center gap-2 rounded-full px-4 py-2 text-[12.5px] font-medium text-zinc-200 transition-[background-color,border-color,color,transform] duration-200 hover:border-white/30 hover:bg-white/12 hover:text-white active:scale-[0.97]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.9} aria-hidden="true" />
+              <span>Back to Home</span>
+            </a>
+          </div>
+        )}
+
         <div ref={headerRef} className="max-w-4xl">
           <h2
             id="about-us-heading"

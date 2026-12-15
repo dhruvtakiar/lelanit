@@ -201,7 +201,7 @@ export function ContactUsSection() {
       ref={sectionRef}
       id="contact"
       aria-labelledby="contact-us-heading"
-      className="relative z-[2] overflow-hidden bg-transparent text-white"
+      className="relative z-[2] scroll-mt-4 overflow-hidden bg-transparent text-white"
     >
       <div
         aria-hidden="true"

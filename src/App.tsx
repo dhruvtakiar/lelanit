@@ -8,6 +8,7 @@ import { EnquiryModal } from './components/EnquiryModal'
 import { HeroSection } from './components/HeroSection'
 import { Navbar } from './components/Navbar'
 import { OurServicesSection } from './components/OurServicesSection'
+import { QuickNavigationSection } from './components/QuickNavigationSection'
 import { ServiceDetailPage } from './components/ServiceDetailPage'
 import { WorkWithUsSection } from './components/WorkWithUsSection'
 import { getServiceByPath, type ServiceSlug } from './data/servicesData'
@@ -25,6 +26,13 @@ function getAuthFromHash(): AuthView | null {
 function normalizePathname(path: string): string {
   const trimmed = path.replace(/\/+$/, '')
   return trimmed || '/'
+}
+
+function getInitialSectionHash(): string | null {
+  if (typeof window === 'undefined') return null
+  const h = window.location.hash
+  if (!h || h === '#login' || h === '#signup') return null
+  return h
 }
 
 export function App() {
@@ -49,28 +57,65 @@ export function App() {
     open: false,
     serviceSlug: null,
   })
+
   const homepageShellRef = useRef<HTMLDivElement>(null)
   const lastTriggerRef = useRef<HTMLElement | null>(null)
+  const pendingSectionHashRef = useRef<string | null>(getInitialSectionHash())
 
   const activeService = getServiceByPath(pathname)
+  const isServicesIndexRoute = pathname === '/services'
+  const isWorkRoute = pathname === '/work-with-us'
+  const isAboutRoute = pathname === '/about'
   const isAdminRoute = pathname === '/admin'
-  const isHomeRoute = !activeService && !isAdminRoute
+  const isHomeRoute =
+    !activeService && !isServicesIndexRoute && !isWorkRoute && !isAboutRoute && !isAdminRoute
 
   // Keep document title synchronized with current route
   useEffect(() => {
     if (activeService) {
       document.title = `${activeService.title} — LELANIT`
+    } else if (isServicesIndexRoute) {
+      document.title = 'Our Services — LELANIT'
+    } else if (isWorkRoute) {
+      document.title = 'Work With Us — LELANIT'
+    } else if (isAboutRoute) {
+      document.title = 'About Us — LELANIT'
     } else if (isAdminRoute) {
       document.title = 'Project Enquiries Admin — LELANIT'
     } else {
       document.title = 'LELANIT — Ideas Into Impact'
     }
-  }, [activeService, isAdminRoute])
+  }, [activeService, isServicesIndexRoute, isWorkRoute, isAboutRoute, isAdminRoute])
+
+  const scrollToSectionHash = useCallback(
+    (sectionHash: string) => {
+      if (!sectionHash || sectionHash === '#top') {
+        window.scrollTo({
+          top: 0,
+          behavior: prefersReducedMotion ? 'auto' : 'smooth',
+        })
+        return
+      }
+
+      const targetId = sectionHash.startsWith('#') ? sectionHash.slice(1) : sectionHash
+      const targetEl = document.getElementById(targetId)
+      if (!targetEl) return
+
+      const navClearance = targetId === 'services' ? 0 : 18
+      const top = Math.max(0, targetEl.getBoundingClientRect().top + window.scrollY - navClearance)
+      window.scrollTo({
+        top,
+        behavior: prefersReducedMotion ? 'auto' : 'smooth',
+      })
+    },
+    [prefersReducedMotion]
+  )
 
   const navigateWithTransition = useCallback(
     (nextPath: string, targetHash?: string) => {
       const normalized = normalizePathname(nextPath)
-      const fullUrl = targetHash ? `${normalized}${targetHash}` : normalized
+      const fullUrl =
+        targetHash && targetHash !== '#top' ? `${normalized}${targetHash}` : normalized
 
       const applyNav = () => {
         if (window.location.pathname + window.location.hash !== fullUrl) {
@@ -79,19 +124,19 @@ export function App() {
         setPathname(normalized)
       }
 
-      const scrollAfterNav = () => {
-        requestAnimationFrame(() => {
-          if (targetHash && targetHash !== '#top') {
-            const targetEl = document.getElementById(targetHash.slice(1))
-            if (targetEl) {
-              targetEl.scrollIntoView({
-                behavior: prefersReducedMotion ? 'auto' : 'smooth',
-              })
-              return
-            }
-          }
+      const finalizeScroll = () => {
+        if (normalized !== '/') {
           window.scrollTo({ top: 0, behavior: 'auto' })
-        })
+          return
+        }
+        if (targetHash) {
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              pendingSectionHashRef.current = null
+              scrollToSectionHash(targetHash)
+            })
+          })
+        }
       }
 
       const docWithTransition = document as Document & {
@@ -102,17 +147,39 @@ export function App() {
         const transition = docWithTransition.startViewTransition(() => {
           applyNav()
         })
-        void transition.finished.then(scrollAfterNav)
+        void transition.finished.then(finalizeScroll)
       } else {
         applyNav()
-        scrollAfterNav()
+        finalizeScroll()
       }
     },
-    [prefersReducedMotion]
+    [prefersReducedMotion, scrollToSectionHash]
+  )
+
+  // Flush any pending homepage section scroll after mounting home from direct URL or cross-route jump
+  useEffect(() => {
+    if (!isHomeRoute || !pendingSectionHashRef.current) return
+    const hash = pendingSectionHashRef.current
+    const raf = requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        pendingSectionHashRef.current = null
+        scrollToSectionHash(hash)
+      })
+    })
+    return () => cancelAnimationFrame(raf)
+  }, [isHomeRoute, scrollToSectionHash])
+
+  const handleNavigateRoute = useCallback(
+    (nextPath: string) => {
+      pendingSectionHashRef.current = null
+      navigateWithTransition(nextPath)
+    },
+    [navigateWithTransition]
   )
 
   const handleSelectService = useCallback(
     (slug: ServiceSlug) => {
+      pendingSectionHashRef.current = null
       navigateWithTransition(`/services/${slug}`)
     },
     [navigateWithTransition]
@@ -120,9 +187,18 @@ export function App() {
 
   const handleNavigateHomeSection = useCallback(
     (sectionHash: string) => {
-      navigateWithTransition('/', sectionHash)
+      if (isHomeRoute) {
+        const nextUrl = sectionHash === '#top' ? '/' : `/${sectionHash}`
+        if (window.location.pathname + window.location.hash !== nextUrl) {
+          window.history.pushState(null, '', nextUrl)
+        }
+        scrollToSectionHash(sectionHash)
+      } else {
+        pendingSectionHashRef.current = sectionHash
+        navigateWithTransition('/', sectionHash)
+      }
     },
-    [navigateWithTransition]
+    [isHomeRoute, navigateWithTransition, scrollToSectionHash]
   )
 
   const handleOpenEnquiry = useCallback((serviceSlug?: ServiceSlug | null) => {
@@ -139,6 +215,7 @@ export function App() {
   const handleReturnHomeFromEnquiry = useCallback(() => {
     setEnquiryModal({ open: false, serviceSlug: null })
     if (!isHomeRoute) {
+      pendingSectionHashRef.current = '#top'
       navigateWithTransition('/', '#top')
     } else {
       window.scrollTo({
@@ -175,10 +252,15 @@ export function App() {
     })
   }, [])
 
-  // Support browser back/forward navigation between homepage, /services/*, /admin, and #login / #signup
+  // Support browser back/forward navigation across all routes and #login / #signup
   useEffect(() => {
     const syncWithLocation = () => {
-      setPathname(normalizePathname(window.location.pathname))
+      const nextPath = normalizePathname(window.location.pathname)
+      setPathname(nextPath)
+      const h = window.location.hash
+      if (nextPath === '/' && h && h !== '#login' && h !== '#signup') {
+        pendingSectionHashRef.current = h
+      }
       setAuthView(getAuthFromHash())
     }
     window.addEventListener('popstate', syncWithLocation)
@@ -280,8 +362,24 @@ export function App() {
     }
   }, [isHomeRoute])
 
+  const navActiveSection: ActiveSection = isHomeRoute
+    ? scrollState.activeSection
+    : isServicesIndexRoute || Boolean(activeService)
+      ? 'services'
+      : isWorkRoute
+        ? 'work'
+        : isAboutRoute
+          ? 'about'
+          : 'home'
+
   return (
-    <div className={isHomeRoute ? 'min-h-dvh bg-[#fafafc] text-neutral-950' : 'min-h-dvh bg-[#07070a] text-white'}>
+    <div
+      className={
+        isHomeRoute
+          ? 'min-h-dvh bg-[#fafafc] text-neutral-950'
+          : 'min-h-dvh bg-[#07070a] text-white'
+      }
+    >
       <div
         ref={homepageShellRef}
         inert={authView !== null}
@@ -289,11 +387,12 @@ export function App() {
         className="origin-center"
       >
         <Navbar
-          activeSection={isHomeRoute ? scrollState.activeSection : activeService ? 'services' : 'home'}
+          activeSection={navActiveSection}
           darkSurface={isHomeRoute ? scrollState.darkSurface : true}
           logoTransferProgress={isHomeRoute ? scrollState.logoTransferProgress : 0}
           currentPath={pathname}
           onOpenAuth={handleOpenAuth}
+          onNavigateRoute={handleNavigateRoute}
           onNavigateHomeSection={handleNavigateHomeSection}
         />
         <main>
@@ -302,14 +401,48 @@ export function App() {
               service={activeService}
               tier={tier}
               prefersReducedMotion={prefersReducedMotion}
-              onNavigateHomeServices={() => handleNavigateHomeSection('#services')}
+              onNavigateHomeServices={() => handleNavigateRoute('/services')}
               onSelectService={handleSelectService}
               onOpenEnquiry={(slug) => handleOpenEnquiry(slug)}
             />
+          ) : isServicesIndexRoute ? (
+            <div className="relative min-h-dvh bg-[#07070a] text-white">
+              <DarkSectionsParticlesCanvas
+                tier={tier}
+                prefersReducedMotion={prefersReducedMotion}
+              />
+              <OurServicesSection
+                standalone
+                onSelectService={handleSelectService}
+                onBackHome={() => handleNavigateRoute('/')}
+              />
+            </div>
+          ) : isWorkRoute ? (
+            <div className="relative min-h-dvh bg-[#07070a] text-white">
+              <DarkSectionsParticlesCanvas
+                tier={tier}
+                prefersReducedMotion={prefersReducedMotion}
+              />
+              <WorkWithUsSection
+                standalone
+                logoTransferProgress={1}
+                onOpenEnquiry={() => handleOpenEnquiry(null)}
+                onBackHome={() => handleNavigateRoute('/')}
+              />
+            </div>
+          ) : isAboutRoute ? (
+            <div className="relative min-h-dvh bg-[#07070a] text-white">
+              <DarkSectionsParticlesCanvas
+                tier={tier}
+                prefersReducedMotion={prefersReducedMotion}
+              />
+              <AboutUsSection
+                standalone
+                onBackHome={() => handleNavigateRoute('/')}
+              />
+            </div>
           ) : isAdminRoute ? (
-            <AdminEnquiriesPanel
-              onBackHome={() => navigateWithTransition('/', '#top')}
-            />
+            <AdminEnquiriesPanel onBackHome={() => handleNavigateRoute('/')} />
           ) : (
             <>
               <HeroSection />
@@ -325,6 +458,9 @@ export function App() {
                 />
                 <AboutUsSection />
                 <ContactUsSection />
+                <QuickNavigationSection
+                  onNavigateHomeSection={handleNavigateHomeSection}
+                />
               </div>
             </>
           )}
